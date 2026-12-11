@@ -33,7 +33,7 @@ pub async fn query_students(
     let pool = &data.db;
     let authorizer = Authorizer::new(&user, "/students".to_string());
 
-    let (student, pagination) = Student::query(
+    let (mut students, pagination) = Student::query(
         pool,
         fetch_level,
         descendant_fetch_level,
@@ -43,7 +43,17 @@ pub async fn query_students(
         &authorizer,
     )
     .await?;
-    let response = ResponseType::new(student, Some(MetadataType::new(Some(pagination))));
+
+    for student in &mut students {
+        if let Some(person) = super::student_person_mut(student) {
+            person.profile = data
+                .storage
+                .sign_profile(person.profile_path.as_deref())
+                .await;
+        }
+    }
+
+    let response = ResponseType::new(students, Some(MetadataType::new(Some(pagination))));
 
     Ok(HttpResponse::Ok().json(response))
 }
