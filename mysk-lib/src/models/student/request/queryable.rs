@@ -1,7 +1,9 @@
 use crate::{
+    helpers::date::get_current_date,
     models::student::db::DbStudent,
     query::{QueryParam, Queryable, SqlWhereClause},
 };
+use chrono::Datelike;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -12,6 +14,7 @@ pub struct QueryableStudent {
     pub person_ids: Option<Vec<Uuid>>,
     pub user_ids: Option<Vec<Uuid>>,
     pub classroom_id: Option<Uuid>,
+    pub birthday_today: Option<bool>,
 }
 
 impl Queryable for QueryableStudent {
@@ -51,6 +54,21 @@ impl Queryable for QueryableStudent {
             f.push_sql("id IN (SELECT student_id FROM classroom_students WHERE classroom_id = ")
                 .push_param(QueryParam::Uuid(classroom_id))
                 .push_sql(")");
+
+            f
+        })
+        .push_if_some(self.birthday_today, |mut f, birthday_today| {
+            if birthday_today {
+                let today = get_current_date();
+                f.push_sql(
+                    "person_id IN (SELECT id FROM people WHERE birthdate IS NOT NULL \
+                     AND EXTRACT(MONTH FROM birthdate) = ",
+                )
+                .push_param(QueryParam::Int(i64::from(today.month())))
+                .push_sql(" AND EXTRACT(DAY FROM birthdate) = ")
+                .push_param(QueryParam::Int(i64::from(today.day())))
+                .push_sql(")");
+            }
 
             f
         });
