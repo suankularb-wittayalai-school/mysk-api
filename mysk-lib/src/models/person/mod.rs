@@ -27,7 +27,6 @@ pub struct Person {
     pub shirt_size: Option<ShirtSize>,
     pub pants_size: Option<String>,
     pub sex: Sex,
-    #[serde(skip_serializing_if = "Option::is_none")]
     pub profile: Option<String>,
     #[serde(skip)]
     pub profile_path: Option<String>,
