@@ -19,6 +19,7 @@ use tracing_subscriber::{layer::SubscriberExt as _, util::SubscriberInitExt as _
 
 mod extractors;
 mod routes;
+mod storage;
 
 /// The shared state of the application.
 pub struct AppState {
@@ -26,6 +27,7 @@ pub struct AppState {
     oauth_states: Mutex<HashSet<String>>,
     env: Config,
     cache: Arc<GlobalCache>,
+    storage: storage::StorageSigner,
 }
 
 #[actix_web::main]
@@ -75,11 +77,22 @@ async fn main() -> AnyhowResult<()> {
     let app_cache = GlobalCache::new().populate_cache(&pool).await?;
     tracing::debug!("Built global cache successfully");
 
+    let profile_url_ttl = env::var("PROFILE_URL_TTL")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(3600);
+    let storage = storage::StorageSigner::new(
+        config.supabase_uri.clone(),
+        config.supabase_secret_key.clone(),
+        std::time::Duration::from_secs(profile_url_ttl),
+    );
+
     let app_state = Data::new(AppState {
         db: pool.clone(),
         oauth_states: Mutex::new(HashSet::new()),
         env: config,
         cache: Arc::clone(&app_cache),
+        storage,
     });
 
     HttpServer::new(move || {
