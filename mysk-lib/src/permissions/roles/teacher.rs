@@ -225,7 +225,8 @@ impl TeacherRole {
             return Ok(());
         }
 
-        let is_ghost_contact = query!(
+        // The query returns true when the contact belongs to a student or a teacher.
+        let is_person_contact = query!(
             "\
             SELECT (s.person_id IS NOT NULL OR t.person_id IS NOT NULL) AS is_ghost_contact \
             FROM person_contacts AS pc \
@@ -237,13 +238,13 @@ impl TeacherRole {
         .fetch_one(conn)
         .await?
         .is_ghost_contact
-        .unwrap_or(true);
+        .unwrap_or(false);
 
         // Teachers can read all contacts except for "ghost" contacts (which every user can't read)
-        if is_ghost_contact {
-            deny(&self.source)
-        } else {
+        if is_person_contact {
             authorize_read_only(action, &self.source)
+        } else {
+            deny(&self.source)
         }
     }
 }
