@@ -58,10 +58,10 @@ impl StorageSigner {
     /// - a public Supabase Storage URL, e.g.
     ///   `https://<ref>.supabase.co/storage/v1/object/public/student-images/2026/57746/57746.jpg`
     ///   (the format currently stored in `people.profile`), from which the
-    ///   object path is extracted; and 
+    ///   object path is extracted; and
     /// - an external URL (e.g. a Google avatar), which is returned unchanged.
     ///
-    /// On signing failure, `None` is returned so callers can fall back to a placeholder. 
+    /// On signing failure, `None` is returned so callers can fall back to a placeholder.
     pub async fn sign_profile(&self, raw: Option<&str>) -> Option<String> {
         let raw = raw?.trim();
         if raw.is_empty() {

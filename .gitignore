@@ -3,7 +3,6 @@
 !.env.example
 *.pdb
 **/*.rs.bk
-Cargo.lock
 
 .idea/
 .vscode/
